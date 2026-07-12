@@ -1,4 +1,3 @@
-import matplotlib.pyplot as plt
 from shapely.geometry.base import BaseGeometry
 from shapely.geometry import Polygon, MultiPolygon, LineString
 
@@ -11,6 +10,14 @@ def plot_shapes(geometries: list[BaseGeometry], show_plot: bool = True):
         geometries: A list of Shapely geometry objects.
         show_plot: If True, displays the plot window.
     """
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as exc:
+        raise ImportError(
+            "matplotlib is required for plotting. Install the optional 'plot' extra "
+            "with: pip install .[plot]"
+        ) from exc
+
     fig, ax = plt.subplots()
 
     # Set plot aspect ratio to be equal to avoid distortion

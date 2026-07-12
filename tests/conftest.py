@@ -103,6 +103,93 @@ X10000Y10000D03*
 
 
 @pytest.fixture
+def excellon_metric_simple():
+    """Simple METRIC Excellon file — LZ suppression, 3.3 format."""
+    return """M48
+METRIC,LZ
+T1C0.800
+T2C1.000
+%
+;PTH
+T1
+X062400Y060750
+X062400Y077600
+T2
+X100000Y075000
+M30
+"""
+
+
+@pytest.fixture
+def excellon_inch_simple():
+    """Simple INCH Excellon file — LZ suppression, 2.4 format."""
+    return """M48
+INCH,LZ
+T1C0.031
+T2C0.039
+%
+;PTH
+T1
+X02457Y02392
+X02457Y03055
+T2
+X03937Y02953
+M30
+"""
+
+
+@pytest.fixture
+def excellon_with_slots():
+    """Excellon file containing G85 canned slots."""
+    return """M48
+METRIC,LZ
+T1C0.800
+T2C1.000
+%
+T1
+X050000Y050000
+X150000Y050000
+T2
+X050000Y100000G85X150000Y100000
+M30
+"""
+
+
+@pytest.fixture
+def excellon_with_routing():
+    """Excellon file containing G00/G01/G02 routing commands."""
+    return """M48
+METRIC,LZ
+T1C2.000
+%
+T1
+G00X010000Y010000
+G01X090000Y010000
+G01X090000Y040000
+G02X040000Y040000A025000
+G01X010000Y040000
+G05
+M30
+"""
+
+
+@pytest.fixture
+def excellon_ambiguous_units():
+    """Excellon file without unit declaration (ambiguous)."""
+    return """M48
+FMAT,2
+T1C0.800
+T2C1.000
+%
+T1
+X062400Y060750
+T2
+X100000Y075000
+M30
+"""
+
+
+@pytest.fixture
 def invalid_gerber_no_fs():
     """Invalid Gerber - missing FS"""
     return """

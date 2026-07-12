@@ -19,7 +19,7 @@ Gerber parser that generates Shapely objects for PCB and geometries
 * ✅ **X3 Component Attributes**: TO.C (reference), TO.CVal (value), and more
 * ✅ **Delete Attributes**: TD command for removing attributes (X3)
 * ✅ **X3 Validation**: Built-in validator for X3 compliance
-* ✅ **Visualization**: Built-in Matplotlib visualization
+* ✅ **Visualization**: Optional Matplotlib-based plotting via the `plot` extra
 * ✅ **CLI Tool**: Command-line interface for quick processing
 * ✅ **Performance Optimized**: +6% faster with zero overhead logging
 * ✅ **Secure**: No eval() vulnerabilities, safe expression evaluator
@@ -48,6 +48,33 @@ Comprehensive documentation is available in the [docs/](docs/) folder:
 - **[Testing](docs/TESTING.md)** - Test suite documentation
 
 See [docs/README.md](docs/README.md) for complete documentation index.
+
+## 📦 Optional extras
+
+The core package does **not** require Matplotlib anymore.
+
+If you want to use the built-in plotting helpers or the benchmark preview
+script, install the optional `plot` extra:
+
+```powershell
+pip install "gerbyx[plot]"
+```
+
+Or, for local development from the repository root:
+
+```powershell
+cd C:\TheAntFarmRepo\gerbyx
+.\env\Scripts\python.exe -m pip install -e ".[plot]"
+```
+
+This extra enables:
+
+- `gerbyx.visualizer.plot_shapes(...)`
+- the `--show` CLI plotting path
+- `scripts/bench_excellon.py`
+
+If you only need parsing and geometry generation, you can install the core
+package without this extra.
 
 ## 🚀 Quick Start
 

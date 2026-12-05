@@ -14,8 +14,12 @@ def test_flashpads_generation():
     """
     Test parsing of Flashpads-F_Cu.gbr which was reported as failing.
     Checks if geometries are generated.
+
+    The sample is a local-only board that is not distributed with the repository,
+    so the test is skipped instead of failing on a clean checkout.
     """
-    assert FLASHPADS_FILE.exists(), f"File not found at {FLASHPADS_FILE}"
+    if not FLASHPADS_FILE.exists():
+        pytest.skip(f"Sample file not available: {FLASHPADS_FILE}")
 
     with open(FLASHPADS_FILE, 'r') as f:
         source = f.read()

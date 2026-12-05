@@ -1,5 +1,32 @@
 # History
 
+## Unreleased (0.4.0)
+
+### New Features
+* **Gerber unit conversion (issue #1)**: `GerberProcessor(output_units=..., hint_units=...)`
+  now converts coordinates, aperture sizes, macro parameters, step & repeat offsets and
+  regions to the requested output unit (`"MM"` / `"IN"`), matching the Excellon behaviour.
+  `output_units=None` (default) keeps the historical behaviour: geometries stay in the
+  unit declared by the file.
+* `hint_units` provides the input unit when a Gerber file does not declare `%MO%`.
+* `process_file()` and the CLI now apply `--output-units` (default `mm`) to Gerber files
+  too, and `--units` acts as input-unit hint for both formats.
+* Shared unit helpers in `gerbyx.units`: `normalize_unit_code`, `coerce_units`,
+  `units_conversion_factor`.
+
+### Behaviour changes
+* `process_file()` / CLI on a **Gerber file in inches** now return millimetres by default
+  (previously the output silently stayed in inches while the banner already reported
+  `Output units: MM`). Use `output_units=None` (library) or `--output-units inch` (CLI)
+  to keep the old output. Direct users of `GerberProcessor()` are not affected.
+
+### Documentation
+* `docs/usage.md`: new "Units and conversion" section (Gerber, Excellon, dispatcher, CLI).
+* `docs/GERBER_UNIT_CONVERSION_PLAN.md`: analysis and resolution plan for issue #1.
+
+### Tests
+* `tests/test_units_conversion.py` (Gerber unit conversion).
+
 ## 0.2.3 (2026-03-23)
 
 ### Bug Fixes

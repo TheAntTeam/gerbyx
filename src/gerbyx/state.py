@@ -13,7 +13,9 @@ class PlotState:
     Rappresenta lo stato completo del plotter Gerber in un dato momento.
     """
     # Configurazione
-    units: Optional[Units] = None
+    units: Optional[Units] = None            # unità dichiarata dal file (%MO%)
+    output_units: Optional[Units] = None      # unità richiesta in uscita (None = nessuna conversione)
+    hint_units: Optional[Units] = None        # unità di fallback se il file non dichiara %MO%
     format_spec: Optional[FormatSpec] = None
     layer_polarity: LayerPolarity = field(default_factory=lambda: LayerPolarity("DARK"))
 
@@ -39,3 +41,7 @@ class PlotState:
         if self.current_aperture_id:
             return self.apertures.get(self.current_aperture_id)
         return None
+
+    def effective_input_units(self) -> Optional[Units]:
+        """Unità effettive del file: quelle dichiarate o, in mancanza, l'hint."""
+        return self.units or self.hint_units

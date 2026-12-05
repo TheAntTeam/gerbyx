@@ -3,24 +3,34 @@ import math
 import re
 from shapely.geometry import Point, LineString, Polygon, MultiPoint, box, MultiPolygon
 from shapely.ops import unary_union
-from shapely.affinity import rotate, translate
+from shapely.affinity import rotate, translate, scale
 
 from .state import PlotState
 from .aperture import Aperture
 from .format import FormatSpec
-from .units import Units
+from .units import Units, coerce_units, normalize_unit_code, units_conversion_factor
 from .macro import Macro
 from .blocks import ApertureBlock
 from .step_repeat import StepRepeat
 from .logger import debug, info, warning, is_debug_enabled, LogContext
+
 
 class GerberProcessor:
     """
     Interpreta i comandi Gerber e mantiene lo stato del plotter.
     Genera una lista di geometrie Shapely.
     """
-    def __init__(self):
-        self.state = PlotState()
+    def __init__(self, output_units: Optional[str] = None, hint_units: Optional[str] = None):
+        """
+        output_units : unità richiesta per le geometrie prodotte ("MM" | "IN" | None).
+                       None (default) mantiene il comportamento legacy: le geometrie
+                       restano nelle unità dichiarate dal file.
+        hint_units   : unità di input da usare quando il file non dichiara %MO%.
+        """
+        self.state = PlotState(
+            output_units=coerce_units(output_units),
+            hint_units=coerce_units(hint_units),
+        )
         # Gestione Layer per Polarità (LPD/LPC)
         # Ogni layer è un dizionario: {'polarity': 'dark'|'clear', 'shapes': []}
         self.layers: List[Dict] = [{'polarity': 'dark', 'shapes': []}]
@@ -57,7 +67,39 @@ class GerberProcessor:
             debug(lambda: "Step & Repeat disabled")
 
     def set_units(self, units: str):
-        self.state.units = Units(units)
+        """Imposta l'unità dichiarata dal file (%MOIN*% / %MOMM*%).
+
+        Se è richiesta una conversione di output e il fattore cambia (es. %MO%
+        dichiarato dopo i primi oggetti grafici), le shape già raccolte vengono
+        riscalate per mantenere coerente l'unità di output.
+        """
+        old_factor = self.conversion_factor
+        self.state.units = Units(normalize_unit_code(units))
+        new_factor = self.conversion_factor
+
+        if new_factor != old_factor:
+            self._rescale_shapes(new_factor / old_factor)
+            self._aperture_shape_cache.clear()
+            self._geometries_cache = None
+
+    @property
+    def conversion_factor(self) -> float:
+        """Fattore di conversione unità file -> unità di output (1.0 se non richiesta)."""
+        return units_conversion_factor(
+            self.state.effective_input_units(),
+            self.state.output_units,
+        )
+
+    def _rescale_shapes(self, ratio: float):
+        """Riscala in place tutte le shape già raccolte nei layer."""
+        if ratio == 1.0:
+            return
+        for layer in self.layers:
+            if layer['shapes']:
+                layer['shapes'] = [
+                    scale(shape, xfact=ratio, yfact=ratio, origin=(0, 0))
+                    for shape in layer['shapes']
+                ]
 
     def set_attribute(self, attr_type: Literal['file', 'layer', 'aperture', 'object'], name: str, value: str):
         if attr_type == 'file':
@@ -182,14 +224,28 @@ class GerberProcessor:
         self.current_region_points = []
 
     def _add_shape(self, shape):
-        """Aggiunge una forma al layer corrente, applicando Step & Repeat se attivo."""
+        """Aggiunge una forma al layer corrente.
+
+        Unico funnel di ingresso delle geometrie: applica qui la conversione di
+        unità richiesta (coordinate, aperture, macro, regioni e offset di Step &
+        Repeat sono tutti espressi nelle unità del file) e poi lo Step & Repeat.
+        """
         if shape and not shape.is_empty:
+            # Conversione unità file -> unità di output (no-op se non richiesta).
+            # Tutte le grandezze geometriche Gerber (incluse le primitive macro)
+            # sono nelle unità del file, quindi un unico fattore è sufficiente.
+            factor = self.conversion_factor
+            if factor != 1.0:
+                shape = scale(shape, xfact=factor, yfact=factor, origin=(0, 0))
+
             if self.step_repeat:
-                # Apply Step & Repeat
+                # Apply Step & Repeat (offset espressi nelle unità del file)
+                x_step = self.step_repeat.x_step * factor
+                y_step = self.step_repeat.y_step * factor
                 for y_idx in range(self.step_repeat.y_repeat):
                     for x_idx in range(self.step_repeat.x_repeat):
-                        x_offset = x_idx * self.step_repeat.x_step
-                        y_offset = y_idx * self.step_repeat.y_step
+                        x_offset = x_idx * x_step
+                        y_offset = y_idx * y_step
                         repeated_shape = translate(shape, xoff=x_offset, yoff=y_offset)
                         self.layers[-1]['shapes'].append(repeated_shape)
                         self._pending_shapes += 1
@@ -395,7 +451,10 @@ class GerberProcessor:
         """Istanzia un blocco apertura nella posizione specificata (X3)"""
         from .parser import GerberParser
 
-        # Crea un processor temporaneo per eseguire i comandi del blocco
+        # Crea un processor temporaneo per eseguire i comandi del blocco.
+        # NB: non propagare output_units/hint_units: il blocco viene costruito
+        # nelle unità del file e la conversione è applicata una sola volta dal
+        # processor padre quando la shape entra in _add_shape().
         temp_processor = GerberProcessor()
         temp_processor.state = PlotState()
         temp_processor.state.format_spec = self.state.format_spec

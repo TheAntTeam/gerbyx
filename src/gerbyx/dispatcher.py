@@ -37,7 +37,8 @@ def process_file(
     source            : file path (Path / str) or raw text content
     output_units      : desired output coordinate unit ("MM" | "INCH"), default "MM"
     hint_units        : force input unit interpretation ("MM" | "INCH" | None).
-                        Only relevant for Excellon; ignored for Gerber.
+                        Used by both pipelines: for Excellon it overrides ambiguous
+                        headers, for Gerber it provides the unit when %MO% is missing.
     hint_coord_format : force Excellon coordinate format (e.g. "2.3", "3.3", (2,3)).
                         Optional; when omitted parser uses file-declared format or defaults.
     arc_tolerance_mm  : chord-height tolerance for arc segmentation (mm).
@@ -88,7 +89,7 @@ def process_file(
             detection=detection,
         )
     else:
-        return _run_gerber(text)
+        return _run_gerber(text, output_units=output_units, hint_units=hint_units)
 
 
 # ─────────────────────────────────────────────────────── Excellon pipeline
@@ -147,12 +148,16 @@ def _run_excellon(
 # ─────────────────────────────────────────────────────── Gerber pipeline
 
 
-def _run_gerber(text: str) -> "ProcessResult":
+def _run_gerber(
+    text: str,
+    output_units: Optional[str] = "MM",
+    hint_units: Optional[str] = None,
+) -> "ProcessResult":
     from .tokenizer import tokenize_gerber
     from .parser import GerberParser
     from .processor import GerberProcessor
 
-    processor = GerberProcessor()
+    processor = GerberProcessor(output_units=output_units, hint_units=hint_units)
     parser = GerberParser(processor)
     tokens = tokenize_gerber(text)
     parser.parse(tokens)

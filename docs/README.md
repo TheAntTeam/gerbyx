@@ -15,6 +15,10 @@ Complete documentation for the gerbyx Gerber parser library.
 - [Gerber X3 Support](GERBER_X3_SUPPORT.md)
 - [X3 New Features](X3_NEW_FEATURES.md)
 - [Implementation Summary](IMPLEMENTATION_SUMMARY.md)
+- [Units & Conversion (Gerber and Excellon)](usage.md#units-and-conversion-gerber-and-excellon)
+
+### Plans & Reports
+- [Issue #1 — Gerber unit conversion: analysis and plan](GERBER_UNIT_CONVERSION_PLAN.md)
 
 ---
 
@@ -74,7 +78,8 @@ docs/
 ├── Features
 │   ├── GERBER_X3_SUPPORT.md              # X3 standard support
 │   ├── X3_NEW_FEATURES.md                # X3 new features
-│   └── IMPLEMENTATION_SUMMARY.md         # Implementation details
+│   ├── IMPLEMENTATION_SUMMARY.md         # Implementation details
+│   └── GERBER_UNIT_CONVERSION_PLAN.md    # Unit conversion: analysis and plan
 │
 ├── Security
 │   └── SECURITY_FIX_EVAL.md              # eval() vulnerability fix

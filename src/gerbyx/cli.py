@@ -36,14 +36,18 @@ def main(
     units: Optional[UnitsChoice] = typer.Option(
         None, "--units",
         help=(
-            "[Excellon only] Override the INPUT unit of the file when the file "
-            "does not declare METRIC/INCH (ambiguous). "
+            "Override the INPUT unit of the file. "
+            "For Excellon: used when the file does not declare METRIC/INCH (ambiguous). "
+            "For Gerber: used when the file does not declare %MOIN*%/%MOMM*%. "
             "Example: --units inch"
         ),
     ),
     output_units: UnitsChoice = typer.Option(
         UnitsChoice.mm, "--output-units",
-        help="Output coordinate unit for Excellon geometries (default: mm).",
+        help=(
+            "Output coordinate unit for the generated geometries (default: mm). "
+            "Applies to both Gerber and Excellon files."
+        ),
     ),
     coord_format: Optional[str] = typer.Option(
         None,
@@ -75,8 +79,9 @@ def main(
     Format is auto-detected by default. Use --format to override.
 
     For Excellon files whose unit is not declared in the header, use --units
-    to force the interpretation. The output is always in mm unless --output-units
-    inch is specified.
+    to force the interpretation. The same hint also covers Gerber files without
+    a %MO% command. Geometries are converted to the unit requested with
+    --output-units (mm by default) for both formats.
     """
     if not file_path.exists():
         console.print(f"[bold red]Error:[/bold red] File not found: {file_path}")

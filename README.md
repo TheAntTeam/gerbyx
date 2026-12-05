@@ -11,6 +11,7 @@ Gerber parser that generates Shapely objects for PCB and geometries
 ## Features
 
 * ✅ **Gerber X2 & X3 Support**: Full support for both Gerber X2 and X3 standards
+* ✅ **Unit Conversion**: Gerber and Excellon geometries can be returned in mm or inch
 * ✅ **Shapely Geometry Generation**: Converts Gerber commands to Shapely objects
 * ✅ **Macro Apertures**: Supports custom aperture macros (AM)
 * ✅ **Aperture Blocks**: Handles aperture blocks (AB) with full instantiation support
@@ -76,7 +77,7 @@ This extra enables:
 If you only need parsing and geometry generation, you can install the core
 package without this extra.
 
-## 🚀 Quick Start
+## Quick Start
 
 ```python
 from gerbyx import logger
@@ -100,6 +101,24 @@ parser.parse(tokens)
 geometries = processor.geometries
 print(f"Generated {len(geometries)} geometries")
 ```
+
+## Units
+
+Gerber files declare their unit with `%MOIN*%` / `%MOMM*%`. By default the
+geometries keep the unit of the file; pass `output_units` to have them
+converted (both Gerber and Excellon pipelines):
+
+```python
+processor = GerberProcessor(output_units="MM")   # inch file -> mm geometries
+# processor = GerberProcessor(output_units="INCH")  # mm file -> inch geometries
+# processor = GerberProcessor()                     # default: keep the file unit
+
+# Files without a unit declaration can be forced with hint_units:
+# GerberProcessor(output_units="MM", hint_units="INCH")
+```
+
+The CLI exposes the same options: `--units` (input hint) and `--output-units`
+(output unit, `mm` by default) apply to both Gerber and Excellon files.
 
 ## 🔒 Security
 

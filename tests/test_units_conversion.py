@@ -16,6 +16,7 @@ import pytest
 from shapely.ops import unary_union
 
 from gerbyx.dispatcher import process_file
+from gerbyx.errors import UnsupportedFormatError
 from gerbyx.parser import GerberParser
 from gerbyx.processor import GerberProcessor
 from gerbyx.tokenizer import tokenize_gerber
@@ -404,15 +405,15 @@ class TestCliConversion:
         assert max(ys) == pytest.approx(20.4 * MM_TO_INCH, abs=1e-6)
 
 
-def test_issue_75_gcode_fixture_is_handled_gracefully():
+def test_issue_75_gcode_fixture_is_rejected():
     """`data/test_issue_75.gcode` is G-code (G21 = mm), not Gerber.
 
-    The pipeline must not raise and must not invent geometries for it; the file
-    is kept as a fixture for the future G-code support (see issue #75).
+    The dispatcher must reject it instead of silently returning an empty Gerber
+    image (see docs/UNSUPPORTED_FORMAT_HANDLING_PLAN.md).
     """
     fixture = DATA_DIR / "test_issue_75.gcode"
     if not fixture.exists():
         pytest.skip("data/test_issue_75.gcode fixture not available")
 
-    result = process_file(fixture)
-    assert result.geometries == []
+    with pytest.raises(UnsupportedFormatError):
+        process_file(fixture)

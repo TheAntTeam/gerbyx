@@ -8,6 +8,8 @@ from rich.console import Console
 from pathlib import Path
 from shapely.geometry import mapping
 
+from gerbyx.errors import UnsupportedFormatError
+
 app = typer.Typer(help="Convert Gerber / Excellon PCB files to GeoJSON and Shapely geometries.")
 console = Console()
 
@@ -49,6 +51,14 @@ def main(
             "Applies to both Gerber and Excellon files."
         ),
     ),
+    allow_unknown: bool = typer.Option(
+        False, "--allow-unknown",
+        help=(
+            "Do not fail when the file is neither Gerber nor Excellon: try to parse "
+            "it as Gerber (legacy behaviour) and report zero geometries. "
+            "By default such files are rejected with exit code 2."
+        ),
+    ),
     coord_format: Optional[str] = typer.Option(
         None,
         "--coord-format",
@@ -82,6 +92,10 @@ def main(
     to force the interpretation. The same hint also covers Gerber files without
     a %MO% command. Geometries are converted to the unit requested with
     --output-units (mm by default) for both formats.
+
+    Files that are neither Gerber nor Excellon are rejected with exit code 2;
+    use --format to force a parser or --allow-unknown for the legacy permissive
+    behaviour.
     """
     if not file_path.exists():
         console.print(f"[bold red]Error:[/bold red] File not found: {file_path}")
@@ -114,8 +128,15 @@ def main(
             arc_tolerance_mm=arc_tolerance,
             max_arc_segments=max_arc_segments,
             format_hint=fmt_str if fmt_str != "auto" else None,
+            allow_unknown=allow_unknown,
         )
 
+    except UnsupportedFormatError as e:
+        console.print(f"[bold red]Unsupported format:[/bold red] {e}")
+        raise typer.Exit(code=2)
+    except FileNotFoundError as e:
+        console.print(f"[bold red]Error:[/bold red] {e}")
+        raise typer.Exit(code=1)
     except Exception as e:
         console.print(f"[bold red]Processing Error:[/bold red] {e}")
         raise typer.Exit(code=1)
@@ -139,7 +160,10 @@ def main(
     console.print(f"[bold blue]Success![/bold blue] Generated {count} geometries.")
 
     if count == 0:
-        console.print("[yellow]Warning:[/yellow] No geometries generated.")
+        console.print(
+            "[yellow]Warning:[/yellow] No geometries generated. "
+            "The file may be empty, truncated, or not the declared format."
+        )
         return
 
     # ── GeoJSON export ────────────────────────────────────────────────────────

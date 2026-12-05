@@ -12,6 +12,7 @@ Gerber parser that generates Shapely objects for PCB and geometries
 
 * ✅ **Gerber X2 & X3 Support**: Full support for both Gerber X2 and X3 standards
 * ✅ **Unit Conversion**: Gerber and Excellon geometries can be returned in mm or inch
+* ✅ **Format Validation**: Input that is neither Gerber nor Excellon is rejected (exit code 2)
 * ✅ **Shapely Geometry Generation**: Converts Gerber commands to Shapely objects
 * ✅ **Macro Apertures**: Supports custom aperture macros (AM)
 * ✅ **Aperture Blocks**: Handles aperture blocks (AB) with full instantiation support
@@ -119,6 +120,13 @@ processor = GerberProcessor(output_units="MM")   # inch file -> mm geometries
 
 The CLI exposes the same options: `--units` (input hint) and `--output-units`
 (output unit, `mm` by default) apply to both Gerber and Excellon files.
+
+## Unsupported input
+
+Input that is neither Gerber nor Excellon (G-code, CSV, empty files, …) raises
+`gerbyx.UnsupportedFormatError`; the CLI exits with code `2`. Use
+`allow_unknown=True` (`--allow-unknown`) for the legacy permissive behaviour or
+`format_hint=` (`--format gerber|excellon`) to force a parser.
 
 ## 🔒 Security
 

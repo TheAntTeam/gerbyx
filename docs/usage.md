@@ -103,3 +103,51 @@ python -m gerbyx.cli legacy.gbr --units inch --output-units mm -o legacy.geojson
 
 `--units` overrides the **input** unit, `--output-units` selects the unit of the
 generated geometries (default `mm`).
+
+## Unsupported or unknown input
+
+A file that is neither Gerber nor Excellon — G-code, CSV, a README, an empty
+file — is **rejected** instead of being parsed as an empty Gerber image:
+
+```python
+from gerbyx.dispatcher import process_file
+from gerbyx.errors import UnsupportedFormatError
+
+try:
+    process_file("toolpath.gcode")
+except UnsupportedFormatError as e:
+    print(e)
+    # Unsupported file format for toolpath.gcode: detection=unknown, confidence 5%, ...
+    print(e.detection.format, e.detection.reason)
+```
+
+The check uses the mandatory markers of both formats:
+
+* Gerber: `%FS%`, `%MO%`, `%ADD%`, `M02*`
+  (spec Rev. 2024.05 §4.2.1, §4.2.2, §4.9 — see also §2.12 on invalid files);
+* Excellon: `M48`, `METRIC`/`INCH`, `TnnC…`, `M30`
+  (EXCELLON *Programmer's Manual*).
+
+Escape hatches:
+
+```python
+# keep the permissive legacy behaviour (empty result + detection metadata)
+result = process_file("toolpath.gcode", allow_unknown=True)
+result.detection.format      # 'unknown'
+
+# force a parser; a warning is logged when mandatory markers are missing
+result = process_file("legacy.gbr", format_hint="gerber")
+```
+
+On the command line an unsupported file exits with **code 2**:
+
+```bash
+$ gerbyx toolpath.gcode -o out.geojson
+Unsupported format: Unsupported file format for toolpath.gcode: detection=unknown, ...
+$ echo $?
+2
+
+$ gerbyx toolpath.gcode --allow-unknown -o out.geojson   # exit 0, 0 geometries
+```
+
+Exit codes: `0` success, `1` I/O or parsing error, `2` unsupported file format.

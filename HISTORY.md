@@ -3,6 +3,18 @@
 ## Unreleased (0.4.0)
 
 ### New Features
+* **Format validation / unsupported input handling**: `process_file()` now raises
+  `gerbyx.UnsupportedFormatError` when the input is neither Gerber nor Excellon (e.g. a
+  G-code file, a CSV, an empty file) instead of silently returning an empty Gerber image.
+  Detection metadata is available on the exception (`.detection`, `.reason`).
+  `allow_unknown=True` restores the legacy permissive behaviour; `format_hint` now warns
+  when the forced format's mandatory markers are missing.
+* New helpers: `gerbyx.formats` (`gerber_markers`, `excellon_markers`, `looks_like_*`,
+  `is_pcb_path`) and `gerbyx.errors` (`GerbyxError`, `UnsupportedFormatError`).
+* CLI: new `--allow-unknown` flag; unsupported files exit with code **2**
+  (`1` = I/O or parsing error, `0` = success).
+* `process_file()` raises `FileNotFoundError` for a missing path that looks like a PCB file
+  instead of parsing the path string as Gerber content.
 * **Gerber unit conversion (issue #1)**: `GerberProcessor(output_units=..., hint_units=...)`
   now converts coordinates, aperture sizes, macro parameters, step & repeat offsets and
   regions to the requested output unit (`"MM"` / `"IN"`), matching the Excellon behaviour.
@@ -15,17 +27,25 @@
   `units_conversion_factor`.
 
 ### Behaviour changes
+* `process_file()` / CLI now **reject** input that is neither Gerber nor Excellon
+  (`UnsupportedFormatError` / exit code `2`). Previously such input was parsed as Gerber and
+  reported as success with zero geometries. Use `allow_unknown=True` / `--allow-unknown` to
+  keep the old behaviour.
 * `process_file()` / CLI on a **Gerber file in inches** now return millimetres by default
   (previously the output silently stayed in inches while the banner already reported
   `Output units: MM`). Use `output_units=None` (library) or `--output-units inch` (CLI)
   to keep the old output. Direct users of `GerberProcessor()` are not affected.
 
 ### Documentation
-* `docs/usage.md`: new "Units and conversion" section (Gerber, Excellon, dispatcher, CLI).
+* `docs/usage.md`: new "Units and conversion" and "Unsupported or unknown input" sections.
 * `docs/GERBER_UNIT_CONVERSION_PLAN.md`: analysis and resolution plan for issue #1.
+* `docs/UNSUPPORTED_FORMAT_HANDLING_PLAN.md`: analysis of undetected formats and of the
+  `%SR%` offset question (verified against the Gerber/Excellon specs).
 
 ### Tests
 * `tests/test_units_conversion.py` (Gerber unit conversion).
+* `tests/test_unsupported_format.py` (undetected/unsupported input, forced formats, CLI exit codes).
+* `tests/test_flashpads.py` now skips when its local-only sample board is absent.
 
 ## 0.2.3 (2026-03-23)
 

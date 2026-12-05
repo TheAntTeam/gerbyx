@@ -302,6 +302,12 @@ r.confidence    # 0.0 – 1.0
 r.hints         # {"units": "METRIC", "zero_suppression": "L"}
 ```
 
+`process_file()` raises `gerbyx.UnsupportedFormatError` when `detect_format()`
+returns `unknown` (the input has neither Excellon markers — `M48`,
+`METRIC`/`INCH`, `TnnC`, `M30` — nor Gerber markers — `%FS%`, `%MO%`, `%ADD%`,
+`M02*`). Pass `allow_unknown=True` (`--allow-unknown` on the CLI) to keep the
+legacy permissive behaviour. See `docs/UNSUPPORTED_FORMAT_HANDLING_PLAN.md`.
+
 ---
 
 ## Tested Dialects
@@ -331,12 +337,15 @@ Options:
   -s, --show                     Show Matplotlib plot
   -f, --format [auto|gerber|excellon]
                                  Force format (default: auto)
-  --units [mm|inch]              Force INPUT unit for ambiguous Excellon files
+  --units [mm|inch]              Force INPUT unit (Gerber without %MO%, ambiguous Excellon)
   --output-units [mm|inch]       Output coordinate unit (default: mm)
+  --allow-unknown                Parse undetected input as Gerber instead of failing
   --coord-format TEXT            Force Excellon coord format (e.g. 2.3, 3.3, 23)
   --arc-tolerance FLOAT          Chord-height tolerance for arc segs in mm (default: 0.01)
   --max-arc-segments INTEGER     Hard cap on arc polyline segments (default: 128)
 ```
+
+Exit codes: `0` success, `1` I/O or parsing error, `2` unsupported file format.
 
 ---
 

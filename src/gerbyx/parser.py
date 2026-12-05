@@ -161,7 +161,14 @@ class GerberParser:
                 self.processor.delete_attribute('aperture', name)
 
     def _parse_step_repeat(self, value: str):
-        """Parse Step & Repeat command (SR)"""
+        """Parse Step & Repeat command (SR)
+
+        NOTA: I e J sono distanze in unità di file espresse come numeri decimali, NON
+        coordinate data: il formato %FS% non si applica (Gerber Layer Format Spec.
+        Rev. 2024.05, §4.12: "The step distances are not expressed in coordinate data,
+        but in decimals. The unit is the one defined in the MO command.").
+        Per questo si usa float() e non processor.parse_value().
+        """
         # SR...* -> body
         # value qui HA l'asterisco perché non l'abbiamo rimosso in _parse_param
         body = value[2:]

@@ -19,6 +19,7 @@ Complete documentation for the gerbyx Gerber parser library.
 
 ### Plans & Reports
 - [Issue #1 — Gerber unit conversion: analysis and plan](GERBER_UNIT_CONVERSION_PLAN.md)
+- [Unsupported formats and SR offsets: analysis and plan](UNSUPPORTED_FORMAT_HANDLING_PLAN.md)
 
 ---
 
@@ -79,7 +80,8 @@ docs/
 │   ├── GERBER_X3_SUPPORT.md              # X3 standard support
 │   ├── X3_NEW_FEATURES.md                # X3 new features
 │   ├── IMPLEMENTATION_SUMMARY.md         # Implementation details
-│   └── GERBER_UNIT_CONVERSION_PLAN.md    # Unit conversion: analysis and plan
+│   ├── GERBER_UNIT_CONVERSION_PLAN.md    # Unit conversion: analysis and plan
+│   └── UNSUPPORTED_FORMAT_HANDLING_PLAN.md # Unknown formats / SR analysis
 │
 ├── Security
 │   └── SECURITY_FIX_EVAL.md              # eval() vulnerability fix

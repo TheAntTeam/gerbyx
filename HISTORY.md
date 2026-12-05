@@ -1,6 +1,6 @@
 # History
 
-## Unreleased (0.4.0)
+## 0.4.0 (2026-12-05)
 
 ### New Features
 * **Format validation / unsupported input handling**: `process_file()` now raises
